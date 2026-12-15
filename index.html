@@ -73,6 +73,7 @@ a.card:hover{box-shadow:0 2px 10px rgba(25,25,112,.15)}a.card:focus-visible{outl
 .chip{display:inline-block;font-size:13px;font-weight:600;padding:3px 9px;border-radius:20px;white-space:nowrap}
 .note{font-size:14px;color:var(--mute);margin-top:6px}
 .s-ready{border-color:var(--navy2)}.s-ready .chip{background:var(--navy);color:#fff}
+.s-scheduled{border-color:var(--navy2);background:light-dark(#e6f4ec,#12301f)}.s-scheduled .chip{background:#1f7a4a;color:#fff}
 .s-posted{background:var(--soft)}.s-posted h3{color:var(--mute)}.s-posted .chip{background:var(--line);color:var(--ink)}
 .s-fix{border-color:var(--or)}.s-fix .chip{background:var(--or);color:#fff}
 .s-waiting{border-color:var(--or);border-style:dashed}.s-waiting .chip{border:1.5px solid var(--or);color:var(--or2)}
@@ -124,7 +125,7 @@ a.card:hover{box-shadow:0 2px 10px rgba(25,25,112,.15)}a.card:focus-visible{outl
 
 <script type="application/json" id="data">
 {
-"updated": "2026-12-13T13:07",
+"updated": "2026-12-15T12:15",
 "nextUpdate": "Friday at 10pm",
 "baseline": 1250,
 "resultsAsOf": "Dec 9, evening",
@@ -170,12 +171,6 @@ a.card:hover{box-shadow:0 2px 10px rgba(25,25,112,.15)}a.card:focus-visible{outl
 "title": "Told you need jaw surgery?",
 "status": "fix",
 "asana": "1221269831341185"
-},
-{
-"d": "2026-12-16",
-"type": "Filming",
-"title": "Shoot day",
-"status": "shoot"
 },
 {
 "d": "2026-12-17",
@@ -293,7 +288,7 @@ const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
 const mon=d=>{const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
 const add=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 const fmt=(d,o)=>d.toLocaleDateString('en-US',o);
-const LBL={posted:'Posted',ready:'Ready',fix:'Needs a fix',waiting:'Needs approval',edit:'To edit',case:'Case needed',shoot:'Filming',off:'Off'};
+const LBL={posted:'Posted',scheduled:'Scheduled',ready:'Ready',fix:'Needs a fix',waiting:'Needs approval',edit:'To edit',case:'Case needed',shoot:'Filming',off:'Off'};
 const isReel=p=>p.type.startsWith('Reel');
 const link=id=>'https://app.asana.com/0/'+encodeURIComponent(D.asanaProject)+'/'+encodeURIComponent(id);
 const dates=D.posts.map(p=>pd(p.d));
@@ -302,9 +297,9 @@ const today=new Date();today.setHours(0,0,0,0);
 let cur=mon(today);if(cur<first)cur=first;if(cur>last)cur=last;
 const fromHash=()=>{const m=location.hash.match(/^#week-(\d{4}-\d{2}-\d{2})$/);if(m){const w=mon(pd(m[1]));if(w>=first&&w<=last)cur=w}};
 fromHash();
-document.getElementById('legend').innerHTML=['ready','fix','waiting','edit','case','posted'].map(s=>`<span><i class="sw-${s}"></i>${LBL[s]}</span>`).join('');
-const sw={ready:'var(--navy)',fix:'var(--or)',waiting:'transparent;border:1.5px dashed var(--or)',edit:'transparent;border:1.5px dashed var(--navy2)',case:'transparent;border:1.5px dashed var(--or)',posted:'var(--line)'};
-document.querySelectorAll('#legend i').forEach((el,i)=>el.setAttribute('style','background:'+sw[['ready','fix','waiting','edit','case','posted'][i]]));
+document.getElementById('legend').innerHTML=['scheduled','ready','fix','waiting','edit','case','posted'].map(s=>`<span><i class="sw-${s}"></i>${LBL[s]}</span>`).join('');
+const sw={scheduled:'#1f7a4a',ready:'var(--navy)',fix:'var(--or)',waiting:'transparent;border:1.5px dashed var(--or)',edit:'transparent;border:1.5px dashed var(--navy2)',case:'transparent;border:1.5px dashed var(--or)',posted:'var(--line)'};
+document.querySelectorAll('#legend i').forEach((el,i)=>el.setAttribute('style','background:'+sw[['scheduled','ready','fix','waiting','edit','case','posted'][i]]));
 function render(){
   const end=add(cur,6),wkPosts=D.posts.filter(p=>{const d=pd(p.d);return d>=cur&&d<=end});
   const same=cur.getMonth()===end.getMonth();
@@ -313,7 +308,7 @@ function render(){
   for(let i=0;i<7;i++){
     const d=add(cur,i),k=key(d),ps=D.posts.filter(p=>p.d===k);
     h+=`<div class="day${+d===+today?' now':''}${ps.length?'':' blank'}"><div class="dh"><b>${d.getDate()}</b><span>${fmt(d,{weekday:'short'})}</span></div><div class="slots">`+
-      (ps.length?ps.map(p=>{const inner=`<div class="ty"><span>${esc(p.type)}</span>${p.asana?'<span class="go">Asana ↗</span>':''}</div><h3>${esc(p.title)}</h3>`;return p.asana?`<a class="card s-${esc(p.status)}" href="${esc(link(p.asana))}" target="_blank" rel="noopener" title="${esc(LBL[p.status]||'')}">${inner}</a>`:`<div class="card s-${esc(p.status)}" title="${esc(LBL[p.status]||'')}">${inner}</div>`}).join(''):'')+
+      (ps.length?ps.map(p=>{const inner=`<div class="ty"><span>${esc(p.type)}</span>${p.asana?'<span class="go">Asana ↗</span>':''}</div><h3>${esc(p.title)}</h3>${p.status==='scheduled'?`<span class="chip">Scheduled${p.time?' · '+esc(p.time):''}</span>`:''}`;return p.asana?`<a class="card s-${esc(p.status)}" href="${esc(link(p.asana))}" target="_blank" rel="noopener" title="${esc(LBL[p.status]||'')}">${inner}</a>`:`<div class="card s-${esc(p.status)}" title="${esc(LBL[p.status]||'')}">${inner}</div>`}).join(''):'')+
       `</div></div>`;
   }
   document.getElementById('grid').innerHTML=h;
